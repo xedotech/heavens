@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<title>HEAVEN'S GATE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2305060f'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%2329f3ff' font-family='monospace'%3EN%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- ======================= HUD ======================= -->
+<div id="hud" class="hidden">
+  <canvas id="minimap" width="340" height="340"></canvas>
+  <div id="hudTop">
+    <div id="wanted" title="Wanted level"></div>
+    <div id="clockRow"><span id="clock">08:00</span><span id="district">NEON STRIP</span><span id="fpsTag" class="hidden"></span></div>
+  </div>
+  <div id="missionBar" class="hidden"><div id="missionTitle"></div><div id="missionText"></div><div id="missionTimer" class="hidden"></div></div>
+  <div id="moneyRow"><span id="cash">$0</span></div>
+  <div id="weaponBox"><div id="weaponName">FISTS</div><div id="ammo"></div></div>
+  <div id="radioBox" class="hidden"><span id="radioName"></span></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="crosshair" class="hidden"><div id="crossDot"></div></div>
+  <div id="hitmark" class="hidden"></div>
+  <div id="toasts"></div>
+  <div id="speedo" class="hidden"><span id="speedVal">0</span><span class="unit">MPH</span></div>
+</div>
+
+<!-- letterbox + dialogue -->
+<div id="cine" class="hidden"><div class="bar top"></div><div class="bar bot"></div></div>
+<div id="dialog" class="hidden">
+  <div id="dlgName"></div>
+  <div id="dlgText"></div>
+  <div id="dlgHint">CLICK / ENTER ▸</div>
+</div>
+
+<!-- ======================= MENUS ======================= -->
+<div id="boot" class="screen">
+  <div class="bootInner">
+    <h1 class="neonTitle">HEAVEN&rsquo;S GATE</h1>
+    <div class="subTitle">A W A K E N I N G</div>
+    <div id="bootBar"><div id="bootFill"></div></div>
+    <div id="bootMsg">waking up the city…</div>
+  </div>
+</div>
+
+<div id="title" class="screen hidden">
+  <div class="titleBg"></div>
+  <div class="titleInner">
+    <h1 class="neonTitle big">HEAVEN&rsquo;S GATE</h1>
+    <div class="subTitle">A W A K E N I N G</div>
+    <div class="menuBtns">
+      <button class="mbtn primary" id="btnNew">NEW GAME</button>
+      <button class="mbtn primary hidden" id="btnContinue">CONTINUE</button>
+      <button class="mbtn" id="btnHow">HOW TO PLAY</button>
+      <button class="mbtn" id="btnSettingsT">SETTINGS</button>
+      <button class="mbtn" id="btnAbout">ABOUT / FEATURES</button>
+    </div>
+    <div class="titleFoot">a browser open-world · desktop · controller · keyboard</div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="panel">
+    <h2>PAUSED</h2>
+    <div class="menuBtns">
+      <button class="mbtn primary" id="btnResume">RESUME</button>
+      <button class="mbtn" id="btnSave">SAVE GAME</button>
+      <button class="mbtn" id="btnMap">CITY MAP</button>
+      <button class="mbtn" id="btnCheats">CHEATS</button>
+      <button class="mbtn" id="btnStats">STATS & AWARDS</button>
+      <button class="mbtn" id="btnHow2">HOW TO PLAY</button>
+      <button class="mbtn" id="btnSettingsP">SETTINGS</button>
+      <button class="mbtn danger" id="btnQuit">QUIT TO TITLE</button>
+    </div>
+    <div class="hintLine">progress autosaves every 30s</div>
+  </div>
+</div>
+
+<div id="howto" class="screen hidden">
+  <div class="panel wide">
+    <h2>HOW TO PLAY</h2>
+    <div class="cols">
+      <div>
+        <h3>ON FOOT</h3>
+        <table class="keys">
+          <tr><td>W A S D / ←↑→↓</td><td>move</td></tr>
+          <tr><td>MOUSE</td><td>look (click canvas to lock)</td></tr>
+          <tr><td>SHIFT</td><td>sprint</td></tr>
+          <tr><td>SPACE</td><td>jump</td></tr>
+          <tr><td>LMB / RMB</td><td>fire / aim</td></tr>
+          <tr><td>1-5 or WHEEL</td><td>weapons</td></tr>
+          <tr><td>R</td><td>reload</td></tr>
+          <tr><td>F</td><td>melee / enter car</td></tr>
+          <tr><td>E</td><td>enter / exit vehicle</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>DRIVING & CITY</h3>
+        <table class="keys">
+          <tr><td>W / S</td><td>accelerate / brake-reverse</td></tr>
+          <tr><td>A / D</td><td>steer</td></tr>
+          <tr><td>SPACE</td><td>handbrake</td></tr>
+          <tr><td>LMB</td><td>drive-by shoot</td></tr>
+          <tr><td>B</td><td>radio station</td></tr>
+          <tr><td>H</td><td>horn</td></tr>
+          <tr><td>M</td><td>city map (click to set waypoint)</td></tr>
+          <tr><td>ESC / P</td><td>pause</td></tr>
+          <tr><td>T</td><td>cheat console (type <b>help</b>)</td></tr>
+        </table>
+        <h3>GAMEPAD</h3>
+        <div class="smallNote">Left stick move · Right stick look · RT fire · LT aim · A jump/enter · B exit · RB weapon · X reload · START pause. Auto-detected.</div>
+        <h3>MOBILE</h3>
+        <div class="smallNote">Left stick to move, drag right side to look, on-screen buttons. Add to Home Screen for fullscreen app feel.</div>
+      </div>
+    </div>
+    <div class="menuBtns"><button class="mbtn primary" id="btnHowBack">BACK</button></div>
+  </div>
+</div>
+
+<div id="settings" class="screen hidden">
+  <div class="panel">
+    <h2>SETTINGS</h2>
+    <div class="setRow"><label>Graphics quality</label><select id="setQuality"><option value="low">LOW</option><option value="med">MEDIUM</option><option value="high" selected>HIGH</option></select></div>
+    <div class="setRow"><label>Render scale</label><input type="range" id="setScale" min="50" max="100" value="100"><span id="setScaleV">100%</span></div>
+    <div class="setRow"><label>Field of view</label><input type="range" id="setFov" min="60" max="100" value="78"><span id="setFovV">78°</span></div>
+    <div class="setRow"><label>Look sensitivity</label><input type="range" id="setSens" min="20" max="200" value="100"><span id="setSensV">100%</span></div>
+    <div class="setRow"><label>Invert Y</label><input type="checkbox" id="setInvY"></div>
+    <div class="setRow"><label>Master volume</label><input type="range" id="setVol" min="0" max="100" value="80"><span id="setVolV">80%</span></div>
+    <div class="setRow"><label>Music volume</label><input type="range" id="setMus" min="0" max="100" value="70"><span id="setMusV">70%</span></div>
+    <div class="setRow"><label>SFX volume</label><input type="range" id="setSfx" min="0" max="100" value="90"><span id="setSfxV">90%</span></div>
+    <div class="setRow"><label>Show FPS</label><input type="checkbox" id="setFps"></div>
+    <div class="menuBtns"><button class="mbtn primary" id="btnSetBack">BACK</button></div>
+  </div>
+</div>
+
+<div id="about" class="screen hidden">
+  <div class="panel wide">
+    <h2>ABOUT THIS GAME</h2>
+    <div class="aboutGrid">
+      <div><h3>WORLD</h3><ul>
+        <li>Fully procedural open city — towers, neon strip, docks, parks, beach</li>
+        <li>Day/night cycle, weather with rain, dynamic lamps, headlights & lit windows</li>
+        <li>Living traffic AI with traffic lights + wandering pedestrians</li></ul></div>
+      <div><h3>GAMEPLAY</h3><ul>
+        <li>On foot & vehicles — carjack anything that drives</li>
+        <li>3 weapons + melee, aim mode, drive-bys</li>
+        <li>5-star wanted system, police chases on foot & in cars</li>
+        <li>10-mission story, street races, rampages, courier jobs, hidden shards</li>
+        <li>Shops, hospital, respray garage, economy & cash</li></ul></div>
+      <div><h3>AUDIO</h3><ul>
+        <li>4 procedural radio stations synthesized live — zero audio files</li>
+        <li>Fully synthesized gunfire, engines, sirens, rain, ambience</li></ul></div>
+      <div><h3>TECH</h3><ul>
+        <li>Custom WebGL2 engine, ~0 dependencies, one folder, runs offline</li>
+        <li>Instanced rendering · procedural shaders · post-processing</li>
+        <li>Keyboard + mouse with pointer-lock, Gamepad API (Xbox/PlayStation layouts)</li>
+        <li>Built-in self-test suite: open with <b>?selftest=1</b></li></ul></div>
+    </div>
+    <div class="storyTease">You are NPC #4173. You deliver coffee. Today, something is different.</div>
+    <div class="menuBtns"><button class="mbtn primary" id="btnAboutBack">BACK</button></div>
+  </div>
+</div>
+
+<div id="mapUI" class="screen hidden">
+  <div class="mapWrap">
+    <canvas id="bigmap" width="900" height="900"></canvas>
+    <div class="mapLegend">
+      <b>LEGEND</b>
+      <div><i style="background:#ffd23d"></i> mission</div>
+      <div><i style="background:#29f3ff"></i> waypoint</div>
+      <div><i style="background:#7cff5c"></i> shop / services</div>
+      <div><i style="background:#ff5cd0"></i> story spots</div>
+      <div><i style="background:#9dff2b"></i> glitch shards</div>
+      <div class="smallNote">click map to set waypoint · M / BACK to close</div>
+    </div>
+  </div>
+</div>
+
+<div id="shopUI" class="screen hidden">
+  <div class="panel">
+    <h2 id="shopTitle">AMMU-NATION</h2>
+    <div id="shopItems"></div>
+    <div id="shopCash" class="hintLine"></div>
+    <div class="menuBtns"><button class="mbtn primary" id="btnShopBack">LEAVE</button></div>
+  </div>
+</div>
+
+<div id="cheatUI" class="screen hidden">
+  <div class="panel">
+    <h2>CHEAT CONSOLE</h2>
+    <div class="cheatRow"><input id="cheatInput" type="text" placeholder="type a code…" autocomplete="off"><button class="mbtn" id="btnCheatGo">GO</button></div>
+    <div id="cheatList" class="smallNote"></div>
+    <div class="menuBtns"><button class="mbtn primary" id="btnCheatBack">BACK</button></div>
+  </div>
+</div>
+
+<div id="statsUI" class="screen hidden">
+  <div class="panel wide">
+    <h2>STATS & AWARDS</h2>
+    <div id="statsGrid"></div>
+    <div class="menuBtns"><button class="mbtn primary" id="btnStatsBack">BACK</button></div>
+  </div>
+</div>
+
+<div id="deathUI" class="screen hidden">
+  <div id="deathWord">WASTED</div>
+  <div id="deathSub"></div>
+  <div class="menuBtns"><button class="mbtn primary" id="btnRespawn">RESPAWN</button></div>
+</div>
+
+<div id="missionUI" class="screen hidden">
+  <div id="mBig">MISSION PASSED</div>
+  <div id="mSub"></div>
+  <div id="mReward"></div>
+  <div class="menuBtns"><button class="mbtn primary" id="btnMCont">CONTINUE</button></div>
+</div>
+
+<!-- cheat quick console -->
+<div id="quickCheat" class="hidden"><input id="quickCheatInput" type="text" placeholder="cheat code… (help)" autocomplete="off"></div>
+
+<!-- debug overlay -->
+<div id="debug" class="hidden"></div>
+<div id="selftest" class="hidden"></div>
+
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/city.js"></script>
+<script src="js/render.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
